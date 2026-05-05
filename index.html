@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VERNX API</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    background: black;
+    color: #00ffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+body::before {
+    content: "";
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, #00ffff22, #000000);
+    animation: moveBg 6s infinite linear;
+}
+@keyframes moveBg {
+    0% { transform: translate(0,0); }
+    50% { transform: translate(-20px,-20px); }
+    100% { transform: translate(0,0); }
+}
+
+.container {
+    position: relative;
+    width: 90%;
+    max-width: 420px;
+    padding: 25px;
+    border-radius: 15px;
+    background: rgba(0,0,0,0.7);
+    box-shadow: 0 0 20px #00ffff;
+    text-align: center;
+    z-index: 1;
+}
+
+h1 {
+    font-size: 26px;
+    text-shadow: 0 0 10px #00ffff;
+}
+
+.device {
+    font-size: 12px;
+    margin-top: 5px;
+    color: #00ff9d;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 8px;
+    border: none;
+    background: black;
+    color: #00ffff;
+    font-size: 16px;
+    box-shadow: 0 0 10px #00ffff;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 8px;
+    border: none;
+    background: #00ffff;
+    color: black;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 0 10px #00ffff;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px #00ffff;
+}
+
+.result {
+    margin-top: 20px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.9);
+    box-shadow: 0 0 10px #00ffff;
+    text-align: left;
+    font-size: 13px;
+}
+
+.copy-btn {
+    margin-top: 5px;
+    background: #ff00ff;
+    color: white;
+    box-shadow: 0 0 10px #ff00ff;
+}
+
+small {
+    word-break: break-all;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>⚡ VERNX API</h1>
+    <div id="deviceInfo" class="device"></div>
+
+    <input type="number" id="days" placeholder="Enter days">
+    <button onclick="generate()">GENERATE KEY</button>
+
+    <div id="result" class="result" style="display:none;"></div>
+</div>
+
+<script>
+const API_URL = "https://vernex7.onrender.com";
+
+// 📱 DEVICE DETECTION
+function detectDevice() {
+    let ua = navigator.userAgent;
+
+    let device = "Desktop";
+    if (/mobile/i.test(ua)) device = "Mobile";
+    if (/tablet|ipad/i.test(ua)) device = "Tablet";
+
+    let os = "Unknown OS";
+    if (/android/i.test(ua)) os = "Android";
+    else if (/windows/i.test(ua)) os = "Windows";
+    else if (/iphone|ipad/i.test(ua)) os = "iOS";
+
+    let browser = "Unknown";
+    if (ua.includes("Chrome")) browser = "Chrome";
+    else if (ua.includes("Firefox")) browser = "Firefox";
+    else if (ua.includes("Safari")) browser = "Safari";
+
+    document.getElementById("deviceInfo").innerText =
+        `📱 ${device} | 💻 ${os} | 🌐 ${browser}`;
+}
+
+detectDevice();
+
+// 📅 FORMAT DATE
+function formatDate(ts){
+    return new Date(ts * 1000).toLocaleString();
+}
+
+// 🔑 GENERATE
+async function generate(){
+    let days = document.getElementById("days").value;
+    let box = document.getElementById("result");
+
+    if(!days || days <= 0){
+        alert("Enter valid days");
+        return;
+    }
+
+    box.style.display = "block";
+    box.innerHTML = "⚡ GENERATING...";
+
+    try{
+        let res = await fetch(`${API_URL}/generate?plan=${days}d`);
+
+        if(!res.ok){
+            throw new Error("Server down");
+        }
+
+        let data = await res.json();
+
+        if(data.error){
+            box.innerHTML = "❌ " + data.error;
+            return;
+        }
+
+        let key = data.key;
+        let expiry = formatDate(data.expires_at);
+
+        let apiWithKey = `${API_URL}/api/numinfo?num=9998887779&key=${key}`;
+        let apiWithoutKey = `${API_URL}/api/numinfo?num=9998887779`;
+
+        box.innerHTML = `
+🔑 KEY:<br>${key}
+<button class="copy-btn" onclick="copy('${key}')">COPY KEY</button><br><br>
+
+📅 EXPIRES:<br>${expiry}<br><br>
+
+📞 API + KEY:<br>
+<small>${apiWithKey}</small>
+<button class="copy-btn" onclick="copy('${apiWithKey}')">COPY</button><br><br>
+
+📡 API ONLY:<br>
+<small>${apiWithoutKey}</small>
+<button class="copy-btn" onclick="copy('${apiWithoutKey}')">COPY</button>
+`;
+    } catch(e){
+        box.innerHTML = "❌ SERVER ERROR (WAIT 30s)";
+    }
+}
+
+function copy(text){
+    navigator.clipboard.writeText(text);
+    alert("COPIED!");
+}
+</script>
+
+</body>
+</html>
